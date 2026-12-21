@@ -93,10 +93,12 @@ class RadarStore:
             "verified_effects": sum(e.verified for e in self.effects),
         }
 
-    def watch_list(self, limit: int = 5) -> list[SkillRecord]:
-        """Skills worth watching: titles first, details on tap."""
+    def watchlist(self, limit: int = 5) -> list[SkillRecord]:
+        """Watchlist (검토 후보): titles first, details on tap."""
         watching = [
             r for r in self.records.values()
-            if r.lane is Lane.WATCH and r.status is Status.UNDER_REVIEW
+            if r.lane is Lane.WATCHLIST and r.status is Status.UNDER_REVIEW
         ]
         return sorted(watching, key=lambda r: r.recorded_on, reverse=True)[:limit]
+
+    watch_list = watchlist  # pre-rename alias

@@ -10,7 +10,7 @@
     {
       "name": "ffmpeg-qa",
       "summary": "Probe shorts video",
-      "lane": "optimized",
+      "lane": "verified",
       "status": "partially_learned",
       "reason": "core applied",
       "source": "",
@@ -23,7 +23,12 @@
         "source",
         "stars",
         "code_inspection",
-        "version_pinned"
+        "version_pinned",
+        "network_access",
+        "file_permissions",
+        "secrets_access",
+        "dependencies_license",
+        "prompt_injection"
       ],
       "cautions": [],
       "first_test": "",

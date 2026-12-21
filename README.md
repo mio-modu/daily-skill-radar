@@ -16,12 +16,12 @@ Pure Python 3.10+ standard library — no dependencies, nothing to install.
 python -m radar.cli --store examples/radar.example.json board
 python -m radar.cli --store examples/radar.example.json recommend "video qa"
 python -m radar.cli --store examples/radar.example.json dashboard --out dashboard.html
-python -m unittest discover -s tests   # 10 tests
+python -m unittest discover -s tests   # 12 tests
 ```
 
 The dashboard is one static HTML file: status board at the top
 (five statuses that always add up to the total), AI recommendation,
-learning records, skills worth watching, and the learning-effects board.
+learning records, the watchlist (검토 후보), and the learning-effects board.
 Every card answers "Why this judgment?" — the reason is recorded, not
 just the result. Unvetted skills cannot be learned or recommended;
 the code enforces it, not just this README.
@@ -43,10 +43,10 @@ The second is not a connect button. It is a memo of the tools you use. Learning 
 
 ## The four lanes
 
-1. **Optimized for me** — actually applied to real work, with results (or "unverified").
-2. **Worth sharing** — procedures and gates other people can save and reuse.
-3. **Watch list** — rising candidates, not yet vetted. Not vetted = do not install.
-4. **Maximum attention** — what the leaderboards and community are watching now, with source and date.
+1. **Verified · 적용 기록** — actually applied to real work, effects measured (or "unverified").
+2. **Playbooks · 공유 가치** — procedures and gates other people can save and reuse.
+3. **Watchlist · 검토 후보** — rising candidates, not yet vetted. Not vetted = do not install.
+4. **Trending · 업계 주목** — what the leaderboards and community are watching now, with source and date. Attention is not safety.
 
 Every record carries a familiar status **and why it was judged that way**. A "How to read these labels" glossary on the dashboard explains the five statuses and four lanes first, and each card answers "Why this judgment?" with that item's actual reason.
 
@@ -62,7 +62,7 @@ Each recommendation card has two buttons — **Learn fully** and **Learn the cor
 
 ## Screen order
 
-Status board → AI recommendation → learning records → skills worth watching → learning effects. Sections start collapsed, showing only the title and key summary until tapped open. The **Start today's learning** button is visible on the status board without expanding anything. Learning records show the first 8, with the rest behind "Show more", and the always-open "Skills worth watching" section right above the effects board lets you decide full vs. core-only learning on the spot.
+Status board → AI recommendation → learning records → watchlist → learning effects. Sections start collapsed, showing only the title and key summary until tapped open. The **Start today's learning** button is visible on the status board without expanding anything. Learning records show the first 8, with the rest behind "Show more", and the always-open "Watchlist · 검토 후보" section right above the effects board lets you decide full vs. core-only learning on the spot.
 
 ## Vetting order (never skipped)
 
@@ -82,6 +82,44 @@ Input: what you want to do. Output: up to 5 matches **from vetted records only**
 
 Learning is not the finish line. After real work, the effects board records the before/after side by side: what changed, the verdict (it worked / helped a little / did not help / not known yet), and the evidence. Tools used can be multi-selected (for example Muse + Claude Code + another assistant), so effects are credited to the actual combination, not a single tool. Unverified effects are labeled unverified — never dressed up as results.
 
+## What "daily" actually means (honest automation)
+
+The public code is a local CLI + static dashboard. It does **not** run a
+background daemon by itself. The daily discovery is done by your agent's
+scheduler (for example a Muse/Claude Code scheduled job, or cron) at
+the time you set: it searches candidates, vets them in order, and records
+judgments through this CLI. The dashboard is regenerated from those
+records. If no scheduler is set, nothing runs daily — that is stated
+plainly so nobody mistakes a memo for a connection.
+
+## Security checks, deeper than stars
+
+Code inspection records six security gates per skill:
+`network_access` (where it calls out), `file_permissions` (what it can
+read/write/delete), `secrets_access` (env vars, keys, personal data),
+`dependencies_license` (pinned deps, compatible license),
+`prompt_injection` (text that tries to steer the agent or hide actions),
+and optionally `external_scanner` — a free scanner such as SkillSpector
+or VirusTotal skill scan, as a supplement, never a substitute for
+reading the code. Missing checks are printed on every recommendation
+card, not hidden.
+
+```bash
+python -m radar.cli scan ./candidate-skill   # tripwires only, never executes it
+```
+
+A clean scan means "no tripwire fired", not "safe". High findings must
+be reviewed before install.
+
+## Findability
+
+Suggested GitHub description: "Don't just find AI agent skills. Audit,
+learn, and measure them — vetted records, judgment reasons, before/after
+effects." Suggested topics: `ai-agents`, `agent-skills`, `claude-code`,
+`skill-vetting`, `security`, `dashboard`, `python`. If it helps you,
+a star and honest feedback after actually using it mean more than a
+star on sight.
+
 ## Status
 
 Early. Records are accumulating daily; counts and dates in this repository are real numbers only. No revenue or results are promised.
@@ -97,7 +135,7 @@ Pure Python 3.10+ standard library — no dependencies.
 ```bash
 python -m radar.cli init --time 07:55 --tools "Muse,Claude Code"
 python -m radar.cli add --name ffmpeg-qa --summary "Probe shorts video" \
-  --lane optimized --status partially_learned \
+  --lane verified --status partially_learned \
   --reason "core checklist applied to real work" --tags video,qa \
   --gates leaderboard,source,stars,code_inspection,version_pinned
 python -m radar.cli board
@@ -113,6 +151,6 @@ python -m unittest discover -s tests
 Layout: `radar/models.py` (records, lanes, statuses, effects),
 `radar/store.py` (JSON store + status board), `radar/recommend.py`
 (vetted-only recommendation), `radar/dashboard.py` (static dashboard),
-`radar/cli.py` (command line). Rules are enforced in code: a record
+`radar/cli.py` (command line), `radar/security.py` (static security scan). Rules are enforced in code: a record
 without a judgment reason is rejected, an unvetted skill cannot be
 learned or recommended, and an effect verdict needs evidence.

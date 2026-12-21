@@ -13,10 +13,24 @@ from enum import Enum
 
 
 class Lane(str, Enum):
-    OPTIMIZED = "optimized"        # applied to real work
-    WORTH_SHARING = "worth_sharing"  # procedures others can reuse
-    WATCH = "watch"                # rising, not yet vetted
-    ATTENTION = "attention"        # maximum community attention
+    """Four lanes (English / Korean): Verified/적용 기록,
+    Playbooks/공유 가치, Watchlist/검토 후보, Trending/업계 주목."""
+
+    VERIFIED = "verified"      # 적용 기록 — applied to real work, measured
+    PLAYBOOKS = "playbooks"    # 공유 가치 — procedures others can reuse
+    WATCHLIST = "watchlist"    # 검토 후보 — rising, not yet vetted
+    TRENDING = "trending"      # 업계 주목 — what the community watches now
+
+    @classmethod
+    def _missing_(cls, value):
+        # Old lane names (pre-2026-12-21 rename) still load, then save new.
+        aliases = {
+            "optimized": cls.VERIFIED, "worth_sharing": cls.PLAYBOOKS,
+            "watch": cls.WATCHLIST, "attention": cls.TRENDING,
+            "적용 기록": cls.VERIFIED, "공유 가치": cls.PLAYBOOKS,
+            "검토 후보": cls.WATCHLIST, "업계 주목": cls.TRENDING,
+        }
+        return aliases.get(value)
 
 
 class Status(str, Enum):
@@ -37,6 +51,20 @@ class Verdict(str, Enum):
 # Vetting gates, in order. A record may only be recommended once every
 # gate up to code inspection has passed. Stars are never a safety proof.
 VETTING_GATES = ("leaderboard", "source", "stars", "code_inspection", "version_pinned")
+
+# Deeper security checks, recorded as gates too. `external_scanner` is an
+# optional gate for a free scanner (e.g. SkillSpector, VirusTotal skill
+# scan) run during code inspection — optional, never a substitute for
+# reading the code. Missing checks are surfaced, not hidden.
+SECURITY_GATES = (
+    "network_access",        # where does it call out to, and why?
+    "file_permissions",      # what files/paths can it read, write, delete?
+    "secrets_access",        # env vars, keys, tokens, personal data?
+    "dependencies_license",  # external deps pinned? license compatible?
+    "prompt_injection",      # does its text try to steer the agent?
+    "external_scanner",      # optional free-scanner pass (see above)
+)
+ALL_GATES = VETTING_GATES + SECURITY_GATES
 
 
 def slugify(name: str) -> str:
@@ -68,7 +96,7 @@ class SkillRecord:
         self.status = Status(self.status)
         if not self.reason.strip():
             raise ValueError("reason is required: record why this judgment was made")
-        unknown = set(self.gates_passed) - set(VETTING_GATES)
+        unknown = set(self.gates_passed) - set(ALL_GATES)
         if unknown:
             raise ValueError(f"unknown vetting gates: {sorted(unknown)}")
         self.tags = [t.strip().lower() for t in self.tags if t.strip()]
@@ -79,6 +107,11 @@ class SkillRecord:
     def vetted(self) -> bool:
         """True once code inspection passed. Unvetted = do not install."""
         return "code_inspection" in self.gates_passed
+
+    @property
+    def security_missing(self) -> list[str]:
+        """Security checks not yet recorded — shown on every card."""
+        return [g for g in SECURITY_GATES if g not in self.gates_passed]
 
     @property
     def recommendable(self) -> bool:

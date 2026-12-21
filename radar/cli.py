@@ -1,13 +1,14 @@
 """Command line interface.
 
   python -m radar.cli init --time 07:55 --tools "Muse,Claude Code"
-  python -m radar.cli add --name ... --summary ... --lane watch \
+  python -m radar.cli add --name ... --summary ... --lane watchlist \
       --status under_review --reason "..." --tags video,qa
   python -m radar.cli board
   python -m radar.cli recommend "make shorts QA faster"
   python -m radar.cli learn <id> --core-only
   python -m radar.cli effect <id> --task ... --before ... --after ... \
       --verdict worked --evidence "..."
+  python -m radar.cli scan ./candidate-skill   # security tripwires, no execution
   python -m radar.cli dashboard --out dashboard.html
 """
 
@@ -20,6 +21,7 @@ import sys
 from .dashboard import render_dashboard
 from .models import Effect, Lane, SkillRecord, Status, Verdict
 from .recommend import recommend
+from .security import scan_path
 from .store import RadarStore
 
 
@@ -66,6 +68,9 @@ def build_parser() -> argparse.ArgumentParser:
     effect.add_argument("--evidence", default="")
     effect.add_argument("--tools", default="")
 
+    scan = sub.add_parser("scan", help="static security scan of a skill file/folder (never executes it)")
+    scan.add_argument("path")
+
     dash = sub.add_parser("dashboard", help="render the static dashboard")
     dash.add_argument("--out", default="dashboard.html")
     return parser
@@ -105,6 +110,10 @@ def main(argv: list[str] | None = None) -> int:
             ))
             store.save()
             print(json.dumps(effect.to_dict(), ensure_ascii=False))
+        elif args.command == "scan":
+            result = scan_path(args.path)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 1 if result["high"] else 0
         elif args.command == "dashboard":
             with open(args.out, "w", encoding="utf-8") as fh:
                 fh.write(render_dashboard(store))

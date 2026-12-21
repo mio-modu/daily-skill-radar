@@ -55,7 +55,10 @@ class Recommendation:
             "reasons": self.reasons,
             "lane": self.record.lane.value,
             "status": self.record.status.value,
-            "cautions": self.record.cautions,
+            "cautions": self.record.cautions + (
+                [f"security checks not yet recorded: {', '.join(self.record.security_missing)}"]
+                if self.record.security_missing else []),
+            "security_missing": self.record.security_missing,
             "first_test": self.record.first_test,
             "source": self.record.source,
             "learn_choices": ["fully", "core_only"],

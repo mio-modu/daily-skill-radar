@@ -1,5 +1,5 @@
 """Static dashboard rendering: status board first, then records,
-watch list, and the effects board. Sections start collapsed; the
+watchlist (검토 후보), and the effects board. Sections start collapsed; the
 status board and 'Start today's learning' are visible without tapping.
 """
 
@@ -18,10 +18,10 @@ STATUS_LABELS = {
     Status.NOT_USING: ("Decided not to use", "안 쓰기로 함"),
 }
 LANE_LABELS = {
-    Lane.OPTIMIZED: "Optimized for me",
-    Lane.WORTH_SHARING: "Worth sharing",
-    Lane.WATCH: "Watch list",
-    Lane.ATTENTION: "Maximum attention",
+    Lane.VERIFIED: ("Verified", "적용 기록"),
+    Lane.PLAYBOOKS: ("Playbooks", "공유 가치"),
+    Lane.WATCHLIST: ("Watchlist", "검토 후보"),
+    Lane.TRENDING: ("Trending", "업계 주목"),
 }
 
 _CSS = """
@@ -52,14 +52,14 @@ def render_dashboard(store: RadarStore) -> str:
     )
     records = "".join(
         f'<div class="card"><b>{_esc(r.name)}</b> '
-        f"[{_esc(LANE_LABELS[r.lane])} · {_esc(STATUS_LABELS[r.status][0])}]"
+        f"[{_esc(LANE_LABELS[r.lane][0])} · {_esc(LANE_LABELS[r.lane][1])} · {_esc(STATUS_LABELS[r.status][0])}]"
         f"<p>{_esc(r.summary)}</p>"
         f'<p class="why">Why this judgment? {_esc(r.reason)}</p></div>'
         for r in store.records.values()
     ) or "<p>No records yet.</p>"
     watch = "".join(
-        f"<li>{_esc(r.name)}</li>" for r in store.watch_list()
-    ) or "<li>Nothing on the watch list.</li>"
+        f"<li>{_esc(r.name)}</li>" for r in store.watchlist()
+    ) or "<li>Nothing on the watchlist. 검토 후보가 없습니다.</li>"
     effects = "".join(
         f'<div class="card"><b>{_esc(e.task)}</b> [{_esc(e.verdict.value)}]'
         f"<p>Before: {_esc(e.before)}<br>After: {_esc(e.after)}</p>"
@@ -76,10 +76,14 @@ def render_dashboard(store: RadarStore) -> str:
 <p><button class="btn">Start today's learning</button>
 Runs daily at {_esc(store.settings["daily_time"])} ·
 tools memo: {_esc(", ".join(store.settings["tools"]) or "not set")}</p>
-<details><summary>How to read these labels</summary><ul>{glossary}</ul></details>
+<details><summary>How to read these labels · 표현 읽는 법</summary><ul>{glossary}</ul>
+<ul><li><b>Verified · 적용 기록</b> — applied to real work, effects measured.</li>
+<li><b>Playbooks · 공유 가치</b> — procedures others can save and reuse.</li>
+<li><b>Watchlist · 검토 후보</b> — candidates not yet vetted. Not vetted = do not install.</li>
+<li><b>Trending · 업계 주목</b> — what leaderboards and the community watch now; attention is not safety.</li></ul></details>
 </section>
 <details><summary>02 Learning records ({board["total"]})</summary>{records}</details>
-<section><h2>03 Skills worth watching</h2><ul>{watch}</ul></section>
+<section><h2>03 Watchlist · 검토 후보</h2><ul>{watch}</ul></section>
 <details><summary>04 Learning effects ({board["effects"]}, {board["verified_effects"]} verified)</summary>{effects}</details>
 </body></html>
 """
