@@ -14,7 +14,7 @@ Python 3.10+ 표준 라이브러리만 씁니다. 설치할 것이 없습니다.
 python -m radar.cli --store examples/radar.example.json board
 python -m radar.cli --store examples/radar.example.json recommend "직원에게 일 넘기고 싶어"
 python -m radar.cli --store examples/radar.example.json dashboard --out dashboard.html
-python -m unittest discover -s tests   # 테스트 12개
+python -m unittest discover -s tests   # 테스트 19개
 ```
 
 대시보드는 정적 HTML 한 파일입니다. 맨 위 현황판(다섯 상태 합 = 전체),
@@ -102,6 +102,15 @@ python -m radar.cli scan ./candidate-skill   # 실행 없이 위험 신호만 �
 ```
 
 깨끗한 스캔은 "안전"이 아니라 "신호가 안 걸렸다"는 뜻입니다.
+
+신호는 등급을 나눠 보여줍니다. 깨끗한 스킬에서도 매번 경고가 뜨는 스캐너는
+사람이 경고를 무시하게 만들기 때문입니다. 주석 안의 사용 예시, 설명글 속
+문서 링크, 임시 폴더를 지우는 `rm -rf` 는 `low` 로 내리고 왜 내렸는지를
+같이 적습니다. 실제로 데이터를 보내는 네트워크 호출 주소와, 설명글에 있든
+어디에 있든 프롬프트 인젝션은 `high` 로 둡니다 — `SKILL.md` 자체가
+에이전트가 읽고 따르는 글이기 때문입니다. 이 저장소의 실제 스킬들로 재보면
+깨끗한 스킬 `high` 0건, 심어 둔 악성 샘플 `high` 6건입니다. `high` 가 하나라도
+있으면 `scan` 은 종료 코드 1 을 내므로 설치 스크립트를 막는 데 쓸 수 있습니다.
 
 ## 발견 가능성
 

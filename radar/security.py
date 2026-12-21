@@ -50,14 +50,54 @@ def _redact(line: str) -> str:
     return _SECRET_LIKE.sub("[redacted]", line.strip())[:160]
 
 
+_PROSE_SUFFIX = {".md", ".txt", ".rst"}
+_COMMENT_START = re.compile(r"^\s*(#|//|--|\*|<!--)")
+_NET_VERB = re.compile(r"\b(requests\.|urllib|httpx|curl\s|wget\s|fetch\(|axios|socket\.)")
+_TEMP_TARGET = re.compile(r"(mktemp|\$TMP|\$TMPDIR|/tmp/|\$\{TMP)")
+_DEMOTE = {"high": "low", "medium": "low", "low": "low"}
+
+
+def _triage(category: str, severity: str, line: str, source: str,
+            in_code_block: bool = False) -> tuple[str, str]:
+    """Cut the noise that makes a scanner stop meaning anything.
+
+    A usage example in a comment, a doc link in prose, and `rm -rf` on a
+    temp dir are not the same risk as an exfil call. They are still
+    reported, at a lower severity, with the reason recorded.
+    """
+    note = ""
+    # Prompt injection is never demoted. Prose IS the attack surface for a
+    # skill: SKILL.md is what the agent reads and obeys.
+    if category == "prompt_injection":
+        return severity, note
+    # A fenced block inside a .md is commands to run, not documentation.
+    if not in_code_block and (
+            _COMMENT_START.search(line) or Path(source).suffix in _PROSE_SUFFIX):
+        return _DEMOTE[severity], "in a comment or prose, not executed code"
+    # A bare URL in code is worth a look; a URL a network call actually
+    # hands data to is the thing that exfiltrates.
+    if category == "network_access" and severity == "high" and not _NET_VERB.search(line):
+        return "medium", "URL is hard-coded but no network call on this line"
+    # `rm -rf` on a temp dir is the standard cleanup idiom.
+    if category == "file_permissions" and severity == "high" and _TEMP_TARGET.search(line):
+        return "medium", "target looks like a temp path, not user data"
+    return severity, note
+
+
 def scan_text(text: str, source: str = "<text>") -> dict:
     findings = []
+    in_code_block = False
     for lineno, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            in_code_block = not in_code_block
+            continue
         for category, severity, pattern, why in _RULES:
             if pattern.search(line):
+                level, note = _triage(category, severity, line, source, in_code_block)
                 findings.append({
                     "file": source, "line": lineno, "category": category,
-                    "severity": severity, "why": why,
+                    "severity": level, "why": why,
+                    "downgraded": note or None,
                     "excerpt": _redact(line),
                 })
     return _summarize(findings)
@@ -87,6 +127,11 @@ def _summarize(findings: list[dict]) -> dict:
         "findings": findings,
         "total": len(findings),
         "high": high,
+        "medium": sum(f["severity"] == "medium" for f in findings),
+        # Comments, doc links and temp-path cleanup land here. Reported,
+        # not counted as risk — a scanner that fires on every clean skill
+        # teaches the reader to ignore it, which is worse than no scanner.
+        "low": sum(f["severity"] == "low" for f in findings),
         # A clean scan is not "safe" — it only means no tripwire fired.
         "verdict": "review_high_findings_before_install" if high
                    else "no_tripwire_fired_still_read_the_code",

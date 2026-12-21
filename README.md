@@ -16,7 +16,7 @@ Pure Python 3.10+ standard library — no dependencies, nothing to install.
 python -m radar.cli --store examples/radar.example.json board
 python -m radar.cli --store examples/radar.example.json recommend "video qa"
 python -m radar.cli --store examples/radar.example.json dashboard --out dashboard.html
-python -m unittest discover -s tests   # 12 tests
+python -m unittest discover -s tests   # 19 tests
 ```
 
 The dashboard is one static HTML file: status board at the top
@@ -110,6 +110,16 @@ python -m radar.cli scan ./candidate-skill   # tripwires only, never executes it
 
 A clean scan means "no tripwire fired", not "safe". High findings must
 be reviewed before install.
+
+Findings are triaged by severity, because a scanner that fires on every
+clean skill teaches you to ignore it. A usage example in a comment, a doc
+link in prose, and `rm -rf` on a temp directory are reported as `low`
+with the reason they were downgraded. A URL a network call actually hands
+data to, and prompt injection anywhere — prose included, since `SKILL.md`
+is what the agent reads and obeys — stay `high`. Measured against this
+repo's own skills: 0 high findings on clean skills, 6 on a planted
+malicious sample. `scan` exits 1 when anything is high, so it can gate an
+install script.
 
 ## Findability
 

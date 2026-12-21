@@ -30,6 +30,8 @@ h1{font-size:32px;line-height:1.15}.accent{color:#f0a04b}
 .board{display:flex;gap:12px;flex-wrap:wrap}.stat{border:1px solid #3a352c;border-radius:12px;padding:12px 16px}
 .stat b{font-size:28px;display:block}details{border-top:1px solid #3a352c;padding:12px 0}
 summary{cursor:pointer;font-size:18px}.card{border:1px solid #3a352c;border-radius:12px;padding:12px;margin:8px 0}
+.gap{color:#8a4b00;background:#fff6e5;padding:.4rem .6rem;border-radius:.3rem;font-size:.85rem;margin:.4rem 0 0}
+.gap.ok{color:#1b5e20;background:#eef7ee}
 .why{color:#cbbfa5}.btn{background:#f0a04b;color:#191510;border:0;border-radius:999px;padding:10px 18px;font-weight:700}
 """
 
@@ -54,7 +56,13 @@ def render_dashboard(store: RadarStore) -> str:
         f'<div class="card"><b>{_esc(r.name)}</b> '
         f"[{_esc(LANE_LABELS[r.lane][0])} · {_esc(LANE_LABELS[r.lane][1])} · {_esc(STATUS_LABELS[r.status][0])}]"
         f"<p>{_esc(r.summary)}</p>"
-        f'<p class="why">Why this judgment? {_esc(r.reason)}</p></div>'
+        f'<p class="why">Why this judgment? {_esc(r.reason)}</p>'
+        + (f'<p class="gap">Security checks not yet recorded '
+           f'(아직 기록되지 않은 보안 검사): {_esc(", ".join(r.security_missing))}</p>'
+           if r.security_missing else
+           '<p class="gap ok">All security checks recorded. '
+           '보안 검사 전부 기록됨 — 안전하다는 증명은 아닙니다.</p>')
+        + "</div>"
         for r in store.records.values()
     ) or "<p>No records yet.</p>"
     watch = "".join(
