@@ -1,8 +1,27 @@
 # Daily Skill Radar (매일 스킬 레이더)
 
-**현황판 + AI 추천 + 학습 효과 — 매일 찾아 검사하고, 배우고, 효과를 재는 AI 스킬 레이더**
+**스킬을 찾기만 하지 마세요. 검사하고, 배우고, 효과를 재세요.**
+
+현황판 + AI 추천 + 학습 효과 — 매일 찾아 검사하고, 배우고, 효과를 재는 AI 스킬 레이더. AI 직원만이 아니라 AI를 쓰는 모든 사람을 위한 도구입니다.
 
 [English README](README.md)
+
+## 30초 만에 보기
+
+Python 3.10+ 표준 라이브러리만 씁니다. 설치할 것이 없습니다.
+
+```bash
+python -m radar.cli --store examples/radar.example.json board
+python -m radar.cli --store examples/radar.example.json recommend "직원에게 일 넘기고 싶어"
+python -m radar.cli --store examples/radar.example.json dashboard --out dashboard.html
+python -m unittest discover -s tests   # 테스트 10개
+```
+
+대시보드는 정적 HTML 한 파일입니다. 맨 위 현황판(다섯 상태 합 = 전체),
+AI 추천, 학습 기록, 눈여겨볼만한 스킬, 학습 효과판 순서이고,
+카드마다 "왜 이 판단인가요?"에 실제 이유가 적혀 있습니다.
+미검사 스킬은 학습도 추천도 안 됩니다. 문서가 아니라 코드가 막습니다.
+한국어 이름 등록과 조사("직원에게" → "직원") 매칭도 됩니다.
 
 ## 두 가지를 나란히
 

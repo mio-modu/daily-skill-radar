@@ -40,7 +40,8 @@ VETTING_GATES = ("leaderboard", "source", "stars", "code_inspection", "version_p
 
 
 def slugify(name: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
+    # Keep Hangul: Korean skill names are first-class ids, not stripped.
+    slug = re.sub(r"[^0-9a-z가-힣]+", "-", name.strip().lower()).strip("-")
     if not slug:
         raise ValueError(f"cannot derive an id from name: {name!r}")
     return slug

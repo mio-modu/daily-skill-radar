@@ -16,10 +16,29 @@ from .store import RadarStore
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+|[가-힣]+")
 _STOP = {"the", "a", "an", "to", "for", "and", "with", "i", "want", "하고", "싶어", "싶다"}
+# Korean particles/endings people attach to nouns: "직원에게" must match "직원".
+_PARTICLES = (
+    "에게서", "한테서", "으로부터", "이라고", "이라고는", "에서는", "에게", "한테",
+    "에서", "으로", "까지", "부터", "처럼", "보다", "라고", "하고", "이며",
+    "이다", "입니다", "합니다", "해요", "하고요", "을", "를", "이", "가",
+    "은", "는", "의", "에", "로", "과", "와", "도", "만", "랑",
+)
+
+
+def _strip_particle(token: str) -> str:
+    for particle in _PARTICLES:
+        if token.endswith(particle) and len(token) - len(particle) >= 2:
+            return token[: -len(particle)]
+    return token
 
 
 def _tokens(text: str) -> set[str]:
-    return {t for t in _TOKEN_RE.findall(text.lower()) if t not in _STOP and len(t) > 1}
+    tokens = set()
+    for raw in _TOKEN_RE.findall(text.lower()):
+        token = _strip_particle(raw)
+        if token not in _STOP and len(token) > 1:
+            tokens.add(token)
+    return tokens
 
 
 @dataclass
@@ -46,7 +65,10 @@ class Recommendation:
 def _score(goal_tokens: set[str], record: SkillRecord) -> tuple[int, list[str]]:
     reasons: list[str] = []
     score = 0
-    tag_hits = goal_tokens & set(record.tags)
+    tag_tokens = set()
+    for tag in record.tags:
+        tag_tokens |= _tokens(tag) or {tag}
+    tag_hits = goal_tokens & tag_tokens
     if tag_hits:
         score += min(60, 30 * len(tag_hits))
         reasons.append(f"tags match: {', '.join(sorted(tag_hits))}")

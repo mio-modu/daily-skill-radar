@@ -1,10 +1,30 @@
 # Daily Skill Radar
 
-**Dashboard + AI recommendation + learning effects for AI agent skills — found, vetted, learned, and measured before you trust them.**
+**Don't just find skills. Audit, learn, and measure them.**
+
+Dashboard + AI recommendation + learning effects for AI agent skills — found, vetted, learned, and measured before you trust them. For everyone who uses AI, not only for AI staff.
 
 [한국어 README](README.ko.md)
 
 > 매일 찾아 검사하고 기록하는 AI 스킬 레이더 — 설치 전에 거르는 법
+
+## See it in 30 seconds
+
+Pure Python 3.10+ standard library — no dependencies, nothing to install.
+
+```bash
+python -m radar.cli --store examples/radar.example.json board
+python -m radar.cli --store examples/radar.example.json recommend "video qa"
+python -m radar.cli --store examples/radar.example.json dashboard --out dashboard.html
+python -m unittest discover -s tests   # 10 tests
+```
+
+The dashboard is one static HTML file: status board at the top
+(five statuses that always add up to the total), AI recommendation,
+learning records, skills worth watching, and the learning-effects board.
+Every card answers "Why this judgment?" — the reason is recorded, not
+just the result. Unvetted skills cannot be learned or recommended;
+the code enforces it, not just this README.
 
 ## Two things, side by side
 

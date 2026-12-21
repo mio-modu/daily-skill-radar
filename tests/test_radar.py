@@ -94,6 +94,28 @@ class RadarTest(unittest.TestCase):
         self.assertIn("Why this judgment?", page)
         self.assertIn("ffmpeg-qa", page)
 
+    def test_korean_name_keeps_hangul_id(self):
+        record = SkillRecord(
+            name="썸네일 먼저", summary="유튜브 썸네일", lane="watch",
+            status="under_review", reason="한국어 이름도 등록돼야 한다",
+        )
+        self.assertEqual(record.id, "썸네일-먼저")
+        numbered = SkillRecord(
+            name="유튜브 세팅 10가지", summary="세팅", lane="watch",
+            status="under_review", reason="숫자만 남으면 안 된다",
+        )
+        self.assertEqual(numbered.id, "유튜브-세팅-10가지")
+
+    def test_korean_particle_goal_matches(self):
+        self.store.add(SkillRecord(
+            name="직원 핸드오프", summary="직원에게 일을 넘기는 절차",
+            lane="optimized", status="partially_learned",
+            reason="실제 업무에 적용", tags=["직원"], gates_passed=GATES,
+        ))
+        for goal in ("직원", "직원에게 넘기기", "직원에게 일 넘기고 싶어"):
+            ids = [r["id"] for r in recommend(self.store, goal)["recommendations"]]
+            self.assertIn("직원-핸드오프", ids, goal)
+
     def test_cli_end_to_end(self):
         store_path = str(Path(self.tmp.name) / "cli.json")
         self.assertEqual(main(["--store", store_path, "init",
