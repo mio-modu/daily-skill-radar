@@ -69,3 +69,30 @@ Early. Records are accumulating daily; counts and dates in this repository are r
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Run the code
+
+Pure Python 3.10+ standard library — no dependencies.
+
+```bash
+python -m radar.cli init --time 07:55 --tools "Muse,Claude Code"
+python -m radar.cli add --name ffmpeg-qa --summary "Probe shorts video" \
+  --lane optimized --status partially_learned \
+  --reason "core checklist applied to real work" --tags video,qa \
+  --gates leaderboard,source,stars,code_inspection,version_pinned
+python -m radar.cli board
+python -m radar.cli recommend "video qa for shorts"
+python -m radar.cli learn ffmpeg-qa --core-only
+python -m radar.cli effect ffmpeg-qa --task "shorts QA" \
+  --before "manual rewatch" --after "probe report" \
+  --verdict worked --evidence "ending-repeat defect caught before upload"
+python -m radar.cli dashboard --out dashboard.html
+python -m unittest discover -s tests
+```
+
+Layout: `radar/models.py` (records, lanes, statuses, effects),
+`radar/store.py` (JSON store + status board), `radar/recommend.py`
+(vetted-only recommendation), `radar/dashboard.py` (static dashboard),
+`radar/cli.py` (command line). Rules are enforced in code: a record
+without a judgment reason is rejected, an unvetted skill cannot be
+learned or recommended, and an effect verdict needs evidence.

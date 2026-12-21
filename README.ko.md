@@ -67,3 +67,18 @@
 ## 라이선스
 
 MIT — [LICENSE](LICENSE) 참고. 누구나 써도 되지만 저작권 표시는 남겨야 합니다.
+
+## 코드 실행
+
+Python 3.10+ 표준 라이브러리만 씁니다. 의존성 없음.
+
+```bash
+python -m radar.cli init --time 07:55 --tools "Muse,Claude Code"
+python -m radar.cli board
+python -m radar.cli recommend "쇼츠 영상 검수"
+python -m radar.cli dashboard --out dashboard.html
+python -m unittest discover -s tests
+```
+
+규칙은 코드로 강제됩니다: 판단 이유 없는 기록은 거부, 미검사 스킬은
+학습·추천 불가, 효과 판정에는 근거가 필요합니다.

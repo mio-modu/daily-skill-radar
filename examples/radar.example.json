@@ -1,0 +1,39 @@
+{
+  "settings": {
+    "daily_time": "07:55",
+    "tools": [
+      "Muse",
+      "Claude Code"
+    ]
+  },
+  "records": [
+    {
+      "name": "ffmpeg-qa",
+      "summary": "Probe shorts video",
+      "lane": "optimized",
+      "status": "partially_learned",
+      "reason": "core applied",
+      "source": "",
+      "tags": [
+        "video",
+        "qa"
+      ],
+      "gates_passed": [
+        "leaderboard",
+        "source",
+        "stars",
+        "code_inspection",
+        "version_pinned"
+      ],
+      "cautions": [],
+      "first_test": "",
+      "tools": [
+        "Muse",
+        "Claude Code"
+      ],
+      "recorded_on": "2026-12-21",
+      "id": "ffmpeg-qa"
+    }
+  ],
+  "effects": []
+}

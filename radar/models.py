@@ -1,0 +1,132 @@
+"""Core data model: skill records, lanes, statuses, and learning effects.
+
+Every judgment carries a reason. A status without a reason is rejected,
+because the point of the radar is to record *why*, not just *what*.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass, field
+from datetime import date
+from enum import Enum
+
+
+class Lane(str, Enum):
+    OPTIMIZED = "optimized"        # applied to real work
+    WORTH_SHARING = "worth_sharing"  # procedures others can reuse
+    WATCH = "watch"                # rising, not yet vetted
+    ATTENTION = "attention"        # maximum community attention
+
+
+class Status(str, Enum):
+    FULLY_LEARNED = "fully_learned"
+    PARTIALLY_LEARNED = "partially_learned"  # core only, upgradeable
+    UNDER_REVIEW = "under_review"
+    ON_HOLD = "on_hold"
+    NOT_USING = "not_using"
+
+
+class Verdict(str, Enum):
+    WORKED = "worked"
+    HELPED_A_LITTLE = "helped_a_little"
+    DID_NOT_HELP = "did_not_help"
+    NOT_KNOWN_YET = "not_known_yet"
+
+
+# Vetting gates, in order. A record may only be recommended once every
+# gate up to code inspection has passed. Stars are never a safety proof.
+VETTING_GATES = ("leaderboard", "source", "stars", "code_inspection", "version_pinned")
+
+
+def slugify(name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
+    if not slug:
+        raise ValueError(f"cannot derive an id from name: {name!r}")
+    return slug
+
+
+@dataclass
+class SkillRecord:
+    name: str
+    summary: str
+    lane: Lane
+    status: Status
+    reason: str  # why this judgment was made — required, never empty
+    source: str = ""
+    tags: list[str] = field(default_factory=list)
+    gates_passed: list[str] = field(default_factory=list)
+    cautions: list[str] = field(default_factory=list)
+    first_test: str = ""
+    tools: list[str] = field(default_factory=list)  # memo of tools used with it
+    recorded_on: str = field(default_factory=lambda: date.today().isoformat())
+    id: str = ""
+
+    def __post_init__(self) -> None:
+        self.lane = Lane(self.lane)
+        self.status = Status(self.status)
+        if not self.reason.strip():
+            raise ValueError("reason is required: record why this judgment was made")
+        unknown = set(self.gates_passed) - set(VETTING_GATES)
+        if unknown:
+            raise ValueError(f"unknown vetting gates: {sorted(unknown)}")
+        self.tags = [t.strip().lower() for t in self.tags if t.strip()]
+        if not self.id:
+            self.id = slugify(self.name)
+
+    @property
+    def vetted(self) -> bool:
+        """True once code inspection passed. Unvetted = do not install."""
+        return "code_inspection" in self.gates_passed
+
+    @property
+    def recommendable(self) -> bool:
+        return self.vetted and self.status is not Status.NOT_USING
+
+    def learn(self, fully: bool) -> None:
+        """One-tap learning choice: learn fully, or learn the core only."""
+        if not self.vetted:
+            raise ValueError(f"{self.name}: not vetted yet — inspect code before learning")
+        self.status = Status.FULLY_LEARNED if fully else Status.PARTIALLY_LEARNED
+
+    def to_dict(self) -> dict:
+        data = asdict(self)
+        data["lane"] = self.lane.value
+        data["status"] = self.status.value
+        return data
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "SkillRecord":
+        return cls(**data)
+
+
+@dataclass
+class Effect:
+    """Before/after record from real work — the effects board entry."""
+
+    skill_id: str
+    task: str
+    before: str
+    after: str
+    verdict: Verdict
+    evidence: str = ""  # empty evidence is labelled unverified, never dressed up
+    tools: list[str] = field(default_factory=list)  # multi-select
+    recorded_on: str = field(default_factory=lambda: date.today().isoformat())
+
+    def __post_init__(self) -> None:
+        self.verdict = Verdict(self.verdict)
+        if self.verdict is not Verdict.NOT_KNOWN_YET and not self.evidence.strip():
+            raise ValueError("a verdict needs evidence; use not_known_yet until you have it")
+
+    @property
+    def verified(self) -> bool:
+        return bool(self.evidence.strip())
+
+    def to_dict(self) -> dict:
+        data = asdict(self)
+        data["verdict"] = self.verdict.value
+        return data
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Effect":
+        return cls(**data)
