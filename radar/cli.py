@@ -9,7 +9,7 @@
   python -m radar.cli effect <id> --task ... --before ... --after ... \
       --verdict worked --evidence "..."
   python -m radar.cli scan ./candidate-skill   # security tripwires, no execution
-  python -m radar.cli dashboard --out dashboard.html
+  python -m radar.cli dashboard --goal "video qa" --out dashboard.html
 """
 
 from __future__ import annotations
@@ -73,6 +73,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     dash = sub.add_parser("dashboard", help="render the static dashboard")
     dash.add_argument("--out", default="dashboard.html")
+    dash.add_argument("--goal", default=None,
+                      help="render the AI recommendation section for this goal")
     return parser
 
 
@@ -116,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1 if result["high"] else 0
         elif args.command == "dashboard":
             with open(args.out, "w", encoding="utf-8") as fh:
-                fh.write(render_dashboard(store))
+                fh.write(render_dashboard(store, goal=args.goal))
             print(f"wrote {args.out}")
     except (ValueError, KeyError) as exc:
         print(f"error: {exc}", file=sys.stderr)

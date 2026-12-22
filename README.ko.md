@@ -6,6 +6,13 @@
 
 [English README](README.md)
 
+![Daily Skill Radar 데모: 현황판, AI 추천, 학습 효과판 (예시 데이터 표시)](docs/assets/daily-skill-radar-demo.gif)
+
+*10초 데모(예시 데이터라고 표시됨): 현황판 → AI 추천 → 학습 효과판.
+적용 기록(Verified) / 공유 가치(Playbooks) / 검토 후보(Watchlist) /
+업계 주목(Trending) — 모든 판단에는 이유가 함께 기록됩니다.
+CLI에서는 `dashboard --goal "video qa"`처럼 목표를 주면 같은 추천 섹션을 만듭니다.*
+
 ## 30초 만에 보기
 
 Python 3.10+ 표준 라이브러리만 씁니다. 설치할 것이 없습니다.
@@ -13,8 +20,8 @@ Python 3.10+ 표준 라이브러리만 씁니다. 설치할 것이 없습니다.
 ```bash
 python -m radar.cli --store examples/radar.example.json board
 python -m radar.cli --store examples/radar.example.json recommend "직원에게 일 넘기고 싶어"
-python -m radar.cli --store examples/radar.example.json dashboard --out dashboard.html
-python -m unittest discover -s tests   # 테스트 12개
+python -m radar.cli --store examples/radar.example.json dashboard --goal "video qa" --out dashboard.html
+python -m unittest discover -s tests   # 테스트 14개
 ```
 
 대시보드는 정적 HTML 한 파일입니다. 맨 위 현황판(다섯 상태 합 = 전체),

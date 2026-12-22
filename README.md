@@ -6,7 +6,13 @@ Dashboard + AI recommendation + learning effects for AI agent skills — found, 
 
 [한국어 README](README.ko.md)
 
-> 매일 찾아 검사하고 기록하는 AI 스킬 레이더 — 설치 전에 거르는 법
+![Daily Skill Radar demo: status board, AI recommendation, and learning effects, with labelled example data](docs/assets/daily-skill-radar-demo.gif)
+
+*10-second demo (labelled example data): status board → AI recommendation →
+learning effects. Verified / Playbooks / Watchlist / Trending —
+every judgment keeps its reason.
+In the CLI, render the same recommendation section with
+`dashboard --goal "video qa for shorts"`.*
 
 ## See it in 30 seconds
 
@@ -15,8 +21,8 @@ Pure Python 3.10+ standard library — no dependencies, nothing to install.
 ```bash
 python -m radar.cli --store examples/radar.example.json board
 python -m radar.cli --store examples/radar.example.json recommend "video qa"
-python -m radar.cli --store examples/radar.example.json dashboard --out dashboard.html
-python -m unittest discover -s tests   # 12 tests
+python -m radar.cli --store examples/radar.example.json dashboard --goal "video qa" --out dashboard.html
+python -m unittest discover -s tests   # 14 tests
 ```
 
 The dashboard is one static HTML file: status board at the top

@@ -138,6 +138,35 @@ class RadarTest(unittest.TestCase):
         self.assertIn("network_access", rec["security_missing"])
         self.assertTrue(any("security checks" in c for c in rec["cautions"]))
 
+    def test_dashboard_recommendation_section_is_real(self):
+        page = render_dashboard(self.store, goal="video qa for shorts")
+        self.assertIn("02 AI recommendation", page)
+        self.assertIn("fit", page)
+        self.assertIn("learn ffmpeg-qa --core-only", page)
+        self.assertNotIn("shiny-new-skill</b> fit", page)  # unvetted never recommended
+        # Section order matches the README: board, recommendation, records,
+        # watchlist, effects.
+        order = [page.index(t) for t in (
+            "01 Status board", "02 AI recommendation", "03 Learning records",
+            "04 Watchlist", "05 Learning effects")]
+        self.assertEqual(order, sorted(order))
+        # Without a goal the section says so instead of faking results.
+        bare = render_dashboard(self.store)
+        self.assertIn("No goal yet", bare)
+        self.assertIn("--goal", bare)
+        # A goal nothing vetted covers shows the honest gap.
+        gap = render_dashboard(self.store, goal="underwater basket weaving")
+        self.assertIn("no vetted record covers this yet", gap)
+
+    def test_dashboard_records_show_first_eight_then_more(self):
+        for i in range(7):
+            self.store.add(SkillRecord(
+                name=f"extra-{i}", summary="s", lane="watchlist",
+                status="under_review", reason="checking"))
+        page = render_dashboard(self.store)
+        self.assertIn("Show more", page)
+        self.assertIn("(2)", page)  # 10 records: 8 shown, 2 behind Show more
+
     def test_cli_end_to_end(self):
         store_path = str(Path(self.tmp.name) / "cli.json")
         self.assertEqual(main(["--store", store_path, "init",

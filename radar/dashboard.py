@@ -1,6 +1,10 @@
-"""Static dashboard rendering: status board first, then records,
-watchlist (검토 후보), and the effects board. Sections start collapsed; the
-status board and 'Start today's learning' are visible without tapping.
+"""Static dashboard rendering: status board first, then AI recommendation,
+learning records, watchlist (검토 후보), and the effects board. Sections
+start collapsed; the status board and 'Start today's learning' are visible
+without tapping. The recommendation section is real: pass a goal
+(``dashboard --goal "..."``) and it renders the same vetted-only
+recommendations the CLI returns; without a goal it says so and shows the
+command, instead of showing a decorative button.
 """
 
 from __future__ import annotations
@@ -8,6 +12,7 @@ from __future__ import annotations
 import html
 
 from .models import Lane, Status
+from .recommend import recommend
 from .store import RadarStore
 
 STATUS_LABELS = {
@@ -38,7 +43,7 @@ def _esc(text: str) -> str:
     return html.escape(text, quote=True)
 
 
-def render_dashboard(store: RadarStore) -> str:
+def render_dashboard(store: RadarStore, goal: str | None = None) -> str:
     board = store.status_board()
     stats = "".join(
         f'<div class="stat"><b>{board["by_status"][s.value]}</b>'
@@ -50,13 +55,48 @@ def render_dashboard(store: RadarStore) -> str:
         f"reason says so; every card answers “Why this judgment?”</li>"
         for s in Status
     )
-    records = "".join(
-        f'<div class="card"><b>{_esc(r.name)}</b> '
-        f"[{_esc(LANE_LABELS[r.lane][0])} · {_esc(LANE_LABELS[r.lane][1])} · {_esc(STATUS_LABELS[r.status][0])}]"
-        f"<p>{_esc(r.summary)}</p>"
-        f'<p class="why">Why this judgment? {_esc(r.reason)}</p></div>'
-        for r in store.records.values()
-    ) or "<p>No records yet.</p>"
+    def _record_card(r) -> str:
+        return (
+            f'<div class="card"><b>{_esc(r.name)}</b> '
+            f"[{_esc(LANE_LABELS[r.lane][0])} · {_esc(LANE_LABELS[r.lane][1])} · {_esc(STATUS_LABELS[r.status][0])}]"
+            f"<p>{_esc(r.summary)}</p>"
+            f'<p class="why">Why this judgment? {_esc(r.reason)}</p></div>'
+        )
+
+    all_records = list(store.records.values())
+    records = "".join(_record_card(r) for r in all_records[:8]) or "<p>No records yet.</p>"
+    if len(all_records) > 8:
+        rest = "".join(_record_card(r) for r in all_records[8:])
+        records += (
+            f"<details><summary>Show more · 더 보기 ({len(all_records) - 8})</summary>"
+            f"{rest}</details>"
+        )
+    if goal:
+        result = recommend(store, goal)
+        cards = []
+        for rec in result["recommendations"]:
+            cautions = "".join(
+                f'<p class="why">Caution · 주의: {_esc(c)}</p>' for c in rec["cautions"]
+            )
+            cards.append(
+                f'<div class="card"><b>{_esc(rec["name"])}</b> fit {rec["score"]}'
+                f"<p>{_esc('; '.join(rec['reasons']))}</p>{cautions}"
+                f'<p class="why">First test · 첫 테스트: {_esc(rec["first_test"] or "not set")}</p>'
+                f'<p class="why">Learn fully: <code>python -m radar.cli learn {_esc(rec["id"])}</code> · '
+                f'Learn the core only: <code>python -m radar.cli learn {_esc(rec["id"])} --core-only</code></p></div>'
+            )
+        recommendation = (
+            f'<p>Goal · 하고 싶은 일: “{_esc(goal)}”</p>'
+            + ("".join(cards) or f'<p>{_esc(result.get("gap", ""))}</p>')
+        )
+    else:
+        vetted = sum(1 for r in store.records.values() if r.recommendable)
+        recommendation = (
+            f"<p>No goal yet · 아직 목표가 없습니다. {vetted} vetted record(s) can be "
+            "recommended; unvetted skills never are.</p>"
+            '<p class="why">Generate this section for a goal: '
+            '<code>python -m radar.cli dashboard --goal "video qa for shorts" --out dashboard.html</code></p>'
+        )
     watch = "".join(
         f"<li>{_esc(r.name)}</li>" for r in store.watchlist()
     ) or "<li>Nothing on the watchlist. 검토 후보가 없습니다.</li>"
@@ -82,8 +122,9 @@ tools memo: {_esc(", ".join(store.settings["tools"]) or "not set")}</p>
 <li><b>Watchlist · 검토 후보</b> — candidates not yet vetted. Not vetted = do not install.</li>
 <li><b>Trending · 업계 주목</b> — what leaderboards and the community watch now; attention is not safety.</li></ul></details>
 </section>
-<details><summary>02 Learning records ({board["total"]})</summary>{records}</details>
-<section><h2>03 Watchlist · 검토 후보</h2><ul>{watch}</ul></section>
-<details><summary>04 Learning effects ({board["effects"]}, {board["verified_effects"]} verified)</summary>{effects}</details>
+<section><h2>02 AI recommendation</h2>{recommendation}</section>
+<details><summary>03 Learning records · 학습 기록 ({board["total"]})</summary>{records}</details>
+<section><h2>04 Watchlist · 검토 후보</h2><ul>{watch}</ul></section>
+<details><summary>05 Learning effects ({board["effects"]}, {board["verified_effects"]} verified)</summary>{effects}</details>
 </body></html>
 """
